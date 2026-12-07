@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VANILLA SMP Portal</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <a class="brand" href="#" onclick="showPage('home')">✦ VANILLA SMP <span>REALM</span></a>
+  <div class="top-actions">
+    <span id="sessionLabel" class="muted"></span>
+    <button id="menuButton" class="icon-btn" aria-label="Open menu" onclick="toggleMenu()">☰</button>
+  </div>
+</header>
+
+<nav id="sideMenu" class="side-menu">
+  <button class="close-menu" onclick="toggleMenu()">×</button>
+  <div class="menu-title">REALM MENU</div>
+  <button onclick="menuGo('dashboard')">⌂　Dashboard</button>
+  <button onclick="menuGo('account')">♙　Account</button>
+  <button onclick="menuGo('server')">▣　Server</button>
+  <button onclick="menuGo('information')">ⓘ　Information</button>
+  <button onclick="menuGo('rules')">⚑　Rules</button>
+  <button onclick="menuGo('description')">✧　Description</button>
+  <button onclick="menuGo('members')">♧　Members</button>
+  <button onclick="menuGo('banned')">⊘　Banned players</button>
+  <div class="menu-separator"></div>
+  <button id="adminMenuButton" onclick="menuGo('admin')" hidden>⌘　Admin console</button>
+  <button onclick="logout()">↪　Log out</button>
+</nav>
+
+<div id="scrim" onclick="toggleMenu()"></div>
+
+<main>
+
+<section id="home" class="page active">
+  <div class="hero panel">
+    <div class="eyebrow">MINECRAFT COMMUNITY PORTAL</div>
+    <h1>WELCOME TO<br><span>VANILLA SMP</span></h1>
+    <p>A place to build, explore, survive, and make your mark.</p>
+    <div class="actions">
+      <button class="primary" onclick="showPage('signup')">CREATE ACCOUNT</button>
+      <button class="ghost" onclick="showPage('login')">LOGIN</button>
+    </div>
+  </div>
+  <div class="notice panel">
+    <b>✦ COMMUNITY ACCESS</b>
+    <p>Create an account or log in to view the realm dashboard, members, and server information.</p>
+  </div>
+</section>
+
+<section id="signup" class="page">
+ <div class="panel form-panel">
+  <div class="eyebrow">JOIN THE COMMUNITY</div>
+  <h2>Create your account</h2>
+  <form id="signupForm">
+   <label>Email address
+    <input id="suEmail" type="email" required placeholder="Your email address">
+   </label>
+   <label>Display name / Gamertag
+    <input id="suName" required maxlength="28" placeholder="Your Minecraft username">
+   </label>
+   <label>Discord / Messenger username
+    <input id="suContact" maxlength="80" placeholder="Optional contact">
+   </label>
+   <label>Create password
+    <input id="suPass" type="password" required minlength="8" placeholder="At least 8 characters">
+   </label>
+   <label>Last server played
+    <input id="suServer" required placeholder="Server name">
+   </label>
+   <label>Server type
+    <input id="suType" required placeholder="Survival, SMP, PvP...">
+   </label>
+   <label>Age
+    <input id="suAge" type="number" min="1" max="120" required placeholder="Your age">
+   </label>
+   <label>Why do you want to join?
+    <textarea id="suReason" required rows="3" placeholder="Tell us a little about yourself"></textarea>
+   </label>
+   <label>Your role
+    <select id="suRole" required>
+     <option value="">Choose a role</option>
+     <option>Builder</option><option>Explorer</option><option>Farmer</option>
+     <option>Miner</option><option>Redstone Engineer</option>
+     <option>Hunter</option><option>Decorator</option><option>Gatherer</option>
+     <option>Trader</option><option>Helper</option>
+    </select>
+   </label>
+   <label>How often do you play?
+    <select id="suPlay" required>
+     <option value="">Choose one</option>
+     <option>Daily</option><option>Few times a week</option>
+     <option>Weekends only</option><option>Occasionally</option>
+    </select>
+   </label>
+   <label class="check">
+    <input id="suRules" type="checkbox" required>
+    I promise to follow the realm rules.
+   </label>
+   <button class="primary full" type="submit">CREATE ACCOUNT / APPLY</button>
+  </form>
+  <p class="muted center">Already registered? <a href="#" onclick="showPage('login')">Log in</a></p>
+ </div>
+</section>
+
+<section id="login" class="page">
+ <div class="panel form-panel narrow">
+  <div class="eyebrow">MEMBER ACCESS</div>
+  <h2>Welcome back</h2>
+  <form id="loginForm">
+   <label>Email address
+    <input id="liEmail" type="email" required placeholder="Your email">
+   </label>
+   <label>Password
+    <input id="liPass" type="password" required placeholder="Your password">
+   </label>
+   <button class="primary full" type="submit">LOGIN</button>
+  </form>
+  <p class="muted center">New here? <a href="#" onclick="showPage('signup')">Create an account</a></p>
+ </div>
+</section>
+
+<section id="result" class="page">
+ <div class="panel form-panel">
+  <div class="eyebrow">APPLICATION RECEIVED</div>
+  <h2>Your application</h2>
+  <p class="status pending" id="resultStatus">PENDING REVIEW</p>
+  <div id="resultDetails" class="details-grid"></div>
+  <div class="actions">
+   <button class="ghost" onclick="showPage('dashboard')">BACK</button>
+   <button class="primary" onclick="showPage('dashboard')">DASHBOARD</button>
+  </div>
+ </div>
+</section>
+
+<section id="dashboard" class="page">
+ <div class="page-heading">
+  <div><div class="eyebrow">COMMUNITY HUB</div><h1>Dashboard</h1><p class="muted">Your VANILLA SMP overview.</p></div>
+  <span class="pill" id="memberStatus">MEMBER</span>
+ </div>
+ <div class="stats">
+  <div class="panel stat"><small>APPROVED MEMBERS</small><strong id="statMembers">0</strong></div>
+  <div class="panel stat"><small>YOUR STATUS</small><strong id="statStatus">Pending</strong></div>
+  <div class="panel stat"><small>YOUR ROLE</small><strong id="statRole">—</strong></div>
+ </div>
+ <div class="grid-two">
+  <div class="panel"><div class="section-head"><h3>Server information</h3><span>▣</span></div><div id="dashServer" class="info-lines"></div></div>
+  <div class="panel"><div class="section-head"><h3>Announcements</h3><span>✦</span></div><div id="dashAnnouncements" class="info-lines"></div></div>
+ </div>
+ <div class="panel">
+  <div class="section-head"><h3>Realm members</h3><button class="text-btn" onclick="showPage('members')">VIEW ALL →</button></div>
+  <div id="dashMembers" class="member-grid"></div>
+ </div>
+ <div class="panel"><h3>Your application</h3><p id="dashApplication" class="muted"></p><button class="ghost" onclick="showPage('account')">VIEW ACCOUNT</button></div>
+</section>
+
+<section id="account" class="page">
+ <div class="page-heading"><div><div class="eyebrow">PERSONAL PROFILE</div><h1>Account</h1></div></div>
+ <div class="panel"><div id="accountDetails" class="details-grid"></div></div>
+</section>
+
+<section id="server" class="page">
+ <div class="page-heading"><div><div class="eyebrow">REALM DETAILS</div><h1>Server</h1></div></div>
+ <div class="panel" id="serverDetails"></div>
+</section>
+
+<section id="information" class="page">
+ <div class="page-heading"><div class="eyebrow">ABOUT THE COMMUNITY</div><h1>Information</h1></div>
+ <div class="panel"><p>Welcome to VANILLA SMP. This portal is the home for community applications, member information, and server updates.</p></div>
+</section>
+
+<section id="rules" class="page">
+ <div class="page-heading"><div class="eyebrow">PLAY FAIR</div><h1>Realm Rules</h1></div>
+ <div class="panel">
+  <ol class="rules">
+   <li>Respect every player. No bullying or harassment.</li>
+   <li>No stealing from other players.</li>
+   <li>No griefing or damaging builds.</li>
+   <li>No cheats, exploits, x-ray, or duplication.</li>
+   <li>PvP must be consensual unless an event says otherwise.</li>
+   <li>Respect staff decisions and keep chat appropriate.</li>
+  </ol>
+ </div>
+</section>
+
+<section id="description" class="page">
+ <div class="page-heading"><div class="eyebrow">OUR REALM</div><h1>Description</h1></div>
+ <div class="panel"><p>VANILLA SMP is a community for players who enjoy building, exploring, teamwork, and friendly competition. Find your role, meet other players, and help shape the realm.</p></div>
+</section>
+
+<section id="members" class="page">
+ <div class="page-heading"><div><div class="eyebrow">THE COMMUNITY</div><h1>Members</h1></div></div>
+ <div class="panel">
+  <div class="section-head">
+   <p class="muted">Approved members</p>
+   <input class="search" id="memberSearch" placeholder="Search members..." oninput="renderMembers()">
+  </div>
+  <div id="allMembers" class="member-grid"></div>
+ </div>
+</section>
+
+<section id="banned" class="page">
+ <div class="page-heading"><div class="eyebrow">MODERATION</div><h1>Banned players</h1></div>
+ <div class="panel"><div id="bannedList" class="info-lines"></div></div>
+</section>
+
+<section id="admin" class="page">
+ <div class="page-heading">
+  <div><div class="eyebrow">RESTRICTED AREA</div><h1>Admin console</h1></div>
+  <span class="pill">ADMIN</span>
+ </div>
+ <div id="adminLoading" class="panel">Checking administrator access...</div>
+ <div id="adminConsole" hidden>
+  <div class="stats">
+   <div class="panel stat"><small>TOTAL APPLICATIONS</small><strong id="adminTotal">0</strong></div>
+   <div class="panel stat"><small>PENDING</small><strong id="adminPending">0</strong></div>
+   <div class="panel stat"><small>APPROVED</small><strong id="adminApproved">0</strong></div>
+  </div>
+  <div class="panel">
+   <div class="section-head"><h3>Applications</h3><button class="text-btn" onclick="exportData()">EXPORT BACKUP</button></div>
+   <div id="applicationsList"></div>
+  </div>
+  <div class="panel">
+   <h3>Server settings</h3>
+   <form id="serverForm" class="settings-form">
+    <label>Server name<input id="cfgName"></label>
+    <label>Server address<input id="cfgAddress"></label>
+    <label>Server version<input id="cfgVersion"></label>
+    <label>Server description<textarea id="cfgDescription"></textarea></label>
+    <label>Announcement<textarea id="cfgAnnouncement"></textarea></label>
+    <button class="primary">SAVE SERVER INFO</button>
+   </form>
+  </div>
+  <div class="panel">
+   <h3>Admin tools</h3>
+   <div class="actions">
+    <button class="ghost" onclick="exportData()">EXPORT DATA</button>
+    <button class="danger" onclick="logout()">LOG OUT</button>
+   </div>
+   <p class="muted tiny">Database changes are protected by Supabase Row Level Security.</p>
+  </div>
+ </div>
+</section>
+
+</main>
+
+<div id="toast" role="status"></div>
+<footer>VANILLA SMP <span>•</span> COMMUNITY PORTAL</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="app.js"></script>
+</body>
+</html>
