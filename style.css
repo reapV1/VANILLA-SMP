@@ -642,3 +642,273 @@ footer span {
         padding: 0 14px;
     }
 }
+
+/* ========================================
+   VANILLA SMP - SIDEBAR UPGRADE V3
+   Smooth slide + stagger + neon scrollbar
+======================================== */
+
+/* SIDEBAR BASE */
+.side-menu {
+    position: fixed;
+    z-index: 30;
+    top: 0;
+    right: -310px;
+
+    width: 290px;
+    height: 100vh;
+    height: 100dvh;
+
+    padding: 20px 16px 35px;
+
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+
+    background: rgba(9, 9, 28, 0.97);
+    border-left: 1px solid var(--purple);
+
+    box-shadow:
+        -10px 0 35px #0009,
+        -2px 0 15px #a855f733;
+
+    scrollbar-width: thin;
+    scrollbar-color: #a855f7 #09091c;
+
+    transition:
+        right 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+        box-shadow 0.35s ease;
+}
+
+/* SIDEBAR OPEN */
+.side-menu.open {
+    right: 0;
+
+    box-shadow:
+        -10px 0 35px #0009,
+        -2px 0 25px #a855f766,
+        inset 1px 0 15px #00eaff12;
+}
+
+/* SCROLLBAR */
+.side-menu::-webkit-scrollbar {
+    width: 7px;
+}
+
+.side-menu::-webkit-scrollbar-track {
+    background: #09091c;
+}
+
+.side-menu::-webkit-scrollbar-thumb {
+    background: linear-gradient(
+        180deg,
+        #00eaff,
+        #a855f7
+    );
+
+    border-radius: 20px;
+    box-shadow: 0 0 12px #a855f7;
+}
+
+.side-menu::-webkit-scrollbar-thumb:hover {
+    background: #00eaff;
+}
+
+/* MENU TITLE */
+.menu-title {
+    color: var(--cyan);
+    letter-spacing: 3px;
+    font-size: 12px;
+    margin: 5px 0 15px;
+
+    text-shadow:
+        0 0 8px #00eaff88,
+        0 0 15px #a855f755;
+}
+
+/* CLOSE BUTTON */
+.close-menu {
+    align-self: flex-end;
+    transition:
+        transform 0.3s ease,
+        color 0.3s ease,
+        text-shadow 0.3s ease;
+}
+
+.close-menu:hover {
+    color: white;
+    transform: rotate(90deg);
+
+    text-shadow:
+        0 0 10px var(--cyan),
+        0 0 20px var(--purple);
+}
+
+/* MENU BUTTON INITIAL STATE */
+.side-menu button:not(.close-menu) {
+    opacity: 0;
+    transform: translateX(30px);
+
+    transition:
+        opacity 0.3s ease,
+        transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.25s ease,
+        background 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+/* MENU BUTTON ENTRANCE */
+.side-menu.open button:not(.close-menu) {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+/* STAGGERED ANIMATION */
+.side-menu.open button:nth-of-type(2) {
+    transition-delay: 0.04s;
+}
+
+.side-menu.open button:nth-of-type(3) {
+    transition-delay: 0.08s;
+}
+
+.side-menu.open button:nth-of-type(4) {
+    transition-delay: 0.12s;
+}
+
+.side-menu.open button:nth-of-type(5) {
+    transition-delay: 0.16s;
+}
+
+.side-menu.open button:nth-of-type(6) {
+    transition-delay: 0.20s;
+}
+
+.side-menu.open button:nth-of-type(7) {
+    transition-delay: 0.24s;
+}
+
+.side-menu.open button:nth-of-type(8) {
+    transition-delay: 0.28s;
+}
+
+.side-menu.open button:nth-of-type(9) {
+    transition-delay: 0.32s;
+}
+
+.side-menu.open button:nth-of-type(10) {
+    transition-delay: 0.36s;
+}
+
+.side-menu.open button:nth-of-type(11) {
+    transition-delay: 0.40s;
+}
+
+.side-menu.open button:nth-of-type(12) {
+    transition-delay: 0.44s;
+}
+
+/* MENU HOVER */
+.side-menu button:not(.close-menu):hover {
+    color: var(--cyan);
+
+    background: linear-gradient(
+        90deg,
+        #a855f733,
+        #00eaff12
+    );
+
+    box-shadow:
+        inset 3px 0 0 var(--cyan),
+        0 0 15px #a855f744;
+
+    transform: translateX(5px);
+}
+
+/* MENU CLICK */
+.side-menu button:not(.close-menu):active {
+    transform: scale(0.96);
+    background: #a855f755;
+}
+
+/* MENU SEPARATOR */
+.menu-separator {
+    height: 1px;
+    flex-shrink: 0;
+
+    background: linear-gradient(
+        90deg,
+        transparent,
+        #a855f7aa,
+        #00eaff66,
+        transparent
+    );
+
+    margin: 12px 0;
+}
+
+/* OVERLAY */
+#scrim {
+    display: block;
+    position: fixed;
+    z-index: 20;
+    inset: 0;
+
+    background: #0009;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+
+    transition:
+        opacity 0.3s ease,
+        visibility 0.3s ease;
+}
+
+#scrim.show {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+/* HAMBURGER */
+.icon-btn {
+    transition:
+        color 0.25s ease,
+        text-shadow 0.25s ease,
+        transform 0.25s ease;
+}
+
+.icon-btn:hover {
+    color: white;
+
+    text-shadow:
+        0 0 8px var(--cyan),
+        0 0 20px var(--purple);
+
+    transform: scale(1.1);
+}
+
+/* MOBILE */
+@media (max-width: 650px) {
+    .side-menu {
+        width: min(290px, 85vw);
+        padding-bottom: 35px;
+    }
+
+    .side-menu button:not(.close-menu) {
+        min-height: 45px;
+    }
+}
+
+/* REDUCED MOTION */
+@media (prefers-reduced-motion: reduce) {
+    .side-menu,
+    .side-menu *,
+    #scrim {
+        transition-duration: 0.01ms !important;
+    }
+}
