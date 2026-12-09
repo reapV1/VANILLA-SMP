@@ -56,53 +56,83 @@
  <div class="panel form-panel">
   <div class="eyebrow">JOIN THE COMMUNITY</div>
   <h2>Create your account</h2>
+
+  <p id="applicationModeNotice" class="muted" hidden>
+    You're already logged in. Complete your application below.
+  </p>
+
   <form id="signupForm">
-   <label>Email address
-    <input id="suEmail" type="email" required placeholder="Your email address">
-   </label>
+
+   <div id="signupCredentials">
+    <label>Email address
+     <input id="suEmail" type="email" required placeholder="Your email address">
+    </label>
+
+    <label>Create password
+     <input id="suPass" type="password" required minlength="8" placeholder="At least 8 characters">
+    </label>
+   </div>
+
    <label>Display name / Gamertag
     <input id="suName" required maxlength="28" placeholder="Your Minecraft username">
    </label>
+
    <label>Discord / Messenger username
     <input id="suContact" maxlength="80" placeholder="Optional contact">
    </label>
-   <label>Create password
-    <input id="suPass" type="password" required minlength="8" placeholder="At least 8 characters">
-   </label>
+
    <label>Last server played
     <input id="suServer" required placeholder="Server name">
    </label>
+
    <label>Server type
     <input id="suType" required placeholder="Survival, SMP, PvP...">
    </label>
+
    <label>Age
     <input id="suAge" type="number" min="1" max="120" required placeholder="Your age">
    </label>
+
    <label>Why do you want to join?
     <textarea id="suReason" required rows="3" placeholder="Tell us a little about yourself"></textarea>
    </label>
+
    <label>Your role
     <select id="suRole" required>
      <option value="">Choose a role</option>
-     <option>Builder</option><option>Explorer</option><option>Farmer</option>
-     <option>Miner</option><option>Redstone Engineer</option>
-     <option>Hunter</option><option>Decorator</option><option>Gatherer</option>
-     <option>Trader</option><option>Helper</option>
+     <option>Builder</option>
+     <option>Explorer</option>
+     <option>Farmer</option>
+     <option>Miner</option>
+     <option>Redstone Engineer</option>
+     <option>Hunter</option>
+     <option>Decorator</option>
+     <option>Gatherer</option>
+     <option>Trader</option>
+     <option>Helper</option>
     </select>
    </label>
+
    <label>How often do you play?
     <select id="suPlay" required>
      <option value="">Choose one</option>
-     <option>Daily</option><option>Few times a week</option>
-     <option>Weekends only</option><option>Occasionally</option>
+     <option>Daily</option>
+     <option>Few times a week</option>
+     <option>Weekends only</option>
+     <option>Occasionally</option>
     </select>
    </label>
+
    <label class="check">
     <input id="suRules" type="checkbox" required>
     I promise to follow the realm rules.
    </label>
-   <button class="primary full" type="submit">CREATE ACCOUNT / APPLY</button>
+
+   <button id="signupSubmitButton" class="primary full" type="submit">
+    CREATE ACCOUNT / APPLY
+   </button>
   </form>
+
   <p class="muted center">Already registered? <a href="#" onclick="showPage('login')">Log in</a></p>
  </div>
 </section>
@@ -139,42 +169,78 @@
 
 <section id="dashboard" class="page">
  <div class="page-heading">
-  <div><div class="eyebrow">COMMUNITY HUB</div><h1>Dashboard</h1><p class="muted">Your VANILLA SMP overview.</p></div>
+  <div>
+   <div class="eyebrow">COMMUNITY HUB</div>
+   <h1>Dashboard</h1>
+   <p class="muted">Your VANILLA SMP overview.</p>
+  </div>
   <span class="pill" id="memberStatus">MEMBER</span>
  </div>
+
  <div class="stats">
   <div class="panel stat"><small>APPROVED MEMBERS</small><strong id="statMembers">0</strong></div>
   <div class="panel stat"><small>YOUR STATUS</small><strong id="statStatus">Pending</strong></div>
   <div class="panel stat"><small>YOUR ROLE</small><strong id="statRole">—</strong></div>
  </div>
+
  <div class="grid-two">
-  <div class="panel"><div class="section-head"><h3>Server information</h3><span>▣</span></div><div id="dashServer" class="info-lines"></div></div>
-  <div class="panel"><div class="section-head"><h3>Announcements</h3><span>✦</span></div><div id="dashAnnouncements" class="info-lines"></div></div>
+  <div class="panel">
+   <div class="section-head"><h3>Server information</h3><span>▣</span></div>
+   <div id="dashServer" class="info-lines"></div>
+  </div>
+  <div class="panel">
+   <div class="section-head"><h3>Announcements</h3><span>✦</span></div>
+   <div id="dashAnnouncements" class="info-lines"></div>
+  </div>
  </div>
+
  <div class="panel">
-  <div class="section-head"><h3>Realm members</h3><button class="text-btn" onclick="showPage('members')">VIEW ALL →</button></div>
+  <div class="section-head">
+   <h3>Realm members</h3>
+   <button class="text-btn" onclick="showPage('members')">VIEW ALL →</button>
+  </div>
   <div id="dashMembers" class="member-grid"></div>
  </div>
- <div class="panel"><h3>Your application</h3><p id="dashApplication" class="muted"></p><button class="ghost" onclick="showPage('account')">VIEW ACCOUNT</button></div>
+
+ <div class="panel">
+  <h3>Your application</h3>
+  <p id="dashApplication" class="muted"></p>
+  <button id="dashboardApplyButton" class="primary" onclick="showPage('signup')" hidden>
+   APPLY / REAPPLY
+  </button>
+  <button class="ghost" onclick="showPage('account')">VIEW ACCOUNT</button>
+ </div>
 </section>
 
 <section id="account" class="page">
- <div class="page-heading"><div><div class="eyebrow">PERSONAL PROFILE</div><h1>Account</h1></div></div>
+ <div class="page-heading">
+  <div><div class="eyebrow">PERSONAL PROFILE</div><h1>Account</h1></div>
+ </div>
  <div class="panel"><div id="accountDetails" class="details-grid"></div></div>
 </section>
 
 <section id="server" class="page">
- <div class="page-heading"><div><div class="eyebrow">REALM DETAILS</div><h1>Server</h1></div></div>
+ <div class="page-heading">
+  <div><div class="eyebrow">REALM DETAILS</div><h1>Server</h1></div>
+ </div>
  <div class="panel" id="serverDetails"></div>
 </section>
 
 <section id="information" class="page">
- <div class="page-heading"><div class="eyebrow">ABOUT THE COMMUNITY</div><h1>Information</h1></div>
- <div class="panel"><p>Welcome to VANILLA SMP. This portal is the home for community applications, member information, and server updates.</p></div>
+ <div class="page-heading">
+  <div class="eyebrow">ABOUT THE COMMUNITY</div>
+  <h1>Information</h1>
+ </div>
+ <div class="panel">
+  <p>Welcome to VANILLA SMP. This portal is the home for community applications, member information, and server updates.</p>
+ </div>
 </section>
 
 <section id="rules" class="page">
- <div class="page-heading"><div class="eyebrow">PLAY FAIR</div><h1>Realm Rules</h1></div>
+ <div class="page-heading">
+  <div class="eyebrow">PLAY FAIR</div>
+  <h1>Realm Rules</h1>
+ </div>
  <div class="panel">
   <ol class="rules">
    <li>Respect every player. No bullying or harassment.</li>
@@ -188,12 +254,19 @@
 </section>
 
 <section id="description" class="page">
- <div class="page-heading"><div class="eyebrow">OUR REALM</div><h1>Description</h1></div>
- <div class="panel"><p>VANILLA SMP is a community for players who enjoy building, exploring, teamwork, and friendly competition. Find your role, meet other players, and help shape the realm.</p></div>
+ <div class="page-heading">
+  <div class="eyebrow">OUR REALM</div>
+  <h1>Description</h1>
+ </div>
+ <div class="panel">
+  <p>VANILLA SMP is a community for players who enjoy building, exploring, teamwork, and friendly competition. Find your role, meet other players, and help shape the realm.</p>
+ </div>
 </section>
 
 <section id="members" class="page">
- <div class="page-heading"><div><div class="eyebrow">THE COMMUNITY</div><h1>Members</h1></div></div>
+ <div class="page-heading">
+  <div><div class="eyebrow">THE COMMUNITY</div><h1>Members</h1></div>
+ </div>
  <div class="panel">
   <div class="section-head">
    <p class="muted">Approved members</p>
@@ -204,26 +277,95 @@
 </section>
 
 <section id="banned" class="page">
- <div class="page-heading"><div class="eyebrow">MODERATION</div><h1>Banned players</h1></div>
+ <div class="page-heading">
+  <div class="eyebrow">MODERATION</div>
+  <h1>Banned players</h1>
+ </div>
  <div class="panel"><div id="bannedList" class="info-lines"></div></div>
 </section>
 
 <section id="admin" class="page">
  <div class="page-heading">
-  <div><div class="eyebrow">RESTRICTED AREA</div><h1>Admin console</h1></div>
+  <div>
+   <div class="eyebrow">RESTRICTED AREA</div>
+   <h1>Admin console</h1>
+  </div>
   <span class="pill">ADMIN</span>
  </div>
+
  <div id="adminLoading" class="panel">Checking administrator access...</div>
+
  <div id="adminConsole" hidden>
-  <div class="stats">
-   <div class="panel stat"><small>TOTAL APPLICATIONS</small><strong id="adminTotal">0</strong></div>
-   <div class="panel stat"><small>PENDING</small><strong id="adminPending">0</strong></div>
-   <div class="panel stat"><small>APPROVED</small><strong id="adminApproved">0</strong></div>
+
+  <div class="stats admin-stats">
+   <div class="panel stat">
+    <small>TOTAL APPLICATIONS</small>
+    <strong id="adminTotal">0</strong>
+   </div>
+   <div class="panel stat">
+    <small>PENDING</small>
+    <strong id="adminPending">0</strong>
+   </div>
+   <div class="panel stat">
+    <small>APPROVED</small>
+    <strong id="adminApproved">0</strong>
+   </div>
+   <div class="panel stat">
+    <small>REJECTED</small>
+    <strong id="adminRejected">0</strong>
+   </div>
   </div>
+
+  <!-- INCOMPLETE ACCOUNTS -->
+  <div class="panel incomplete-panel">
+   <div class="section-head">
+    <h3>Incomplete applications</h3>
+    <span class="pill" id="incompleteCount">0</span>
+   </div>
+   <p class="muted">
+    These accounts registered but haven't submitted an application yet.
+    They need to log in and complete the application form.
+   </p>
+   <div id="incompleteAccountsList"></div>
+  </div>
+
+  <!-- APPLICATION ARCHIVES -->
   <div class="panel">
-   <div class="section-head"><h3>Applications</h3><button class="text-btn" onclick="exportData()">EXPORT BACKUP</button></div>
+   <div class="section-head">
+    <h3>Application management</h3>
+    <button class="text-btn" onclick="exportData()">EXPORT BACKUP</button>
+   </div>
+
+   <div class="application-tabs">
+    <button
+     id="tabPending"
+     class="application-tab active"
+     type="button"
+     onclick="setApplicationFilter('pending')">
+     Pending <span id="tabPendingCount">0</span>
+    </button>
+
+    <button
+     id="tabApproved"
+     class="application-tab"
+     type="button"
+     onclick="setApplicationFilter('approved')">
+     Approved <span id="tabApprovedCount">0</span>
+    </button>
+
+    <button
+     id="tabRejected"
+     class="application-tab"
+     type="button"
+     onclick="setApplicationFilter('rejected')">
+     Rejected <span id="tabRejectedCount">0</span>
+    </button>
+   </div>
+
    <div id="applicationsList"></div>
   </div>
+
+  <!-- SERVER SETTINGS -->
   <div class="panel">
    <h3>Server settings</h3>
    <form id="serverForm" class="settings-form">
@@ -235,6 +377,8 @@
     <button class="primary">SAVE SERVER INFO</button>
    </form>
   </div>
+
+  <!-- ADMIN TOOLS -->
   <div class="panel">
    <h3>Admin tools</h3>
    <div class="actions">
@@ -243,15 +387,18 @@
    </div>
    <p class="muted tiny">Database changes are protected by Supabase Row Level Security.</p>
   </div>
+
  </div>
 </section>
 
 </main>
 
 <div id="toast" role="status"></div>
+
 <footer>VANILLA SMP <span>•</span> COMMUNITY PORTAL</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="app.js"></script>
+
 </body>
 </html>

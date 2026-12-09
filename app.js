@@ -1,10 +1,14 @@
 /* ==========================================
    VANILLA SMP PORTAL
    Supabase-connected application
-   Updated application submission system
+   Application archives + incomplete accounts
+   Automatic application saving during signup
 ========================================== */
 
-/* SUPABASE CONFIGURATION */
+
+/* ==========================================
+   SUPABASE CONFIGURATION
+========================================== */
 
 const SUPABASE_URL = "https://mzbawrshfmgeaemwxkdv.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Nr4vUxLbfQ_pJtKgID1lJA_0HnXh0UQ";
@@ -29,6 +33,10 @@ let currentProfile = null;
 let currentApplication = null;
 let serverSettings = DEFAULT_SERVER;
 let toastTimer;
+
+let adminApplications = [];
+let adminProfiles = [];
+let activeApplicationFilter = "pending";
 
 
 /* ==========================================
@@ -89,6 +97,53 @@ function menuGo(page) {
 
 
 /* ==========================================
+   APPLICATION FORM MODE
+========================================== */
+
+function updateApplicationFormMode() {
+    const credentials = document.getElementById("signupCredentials");
+    const emailInput = document.getElementById("suEmail");
+    const passwordInput = document.getElementById("suPass");
+    const notice = document.getElementById("applicationModeNotice");
+    const heading = document.querySelector("#signup h2");
+    const submitButton = document.getElementById("signupSubmitButton");
+
+    if (!credentials || !emailInput || !passwordInput) return;
+
+    const loggedIn = !!currentUser;
+
+    credentials.hidden = loggedIn;
+
+    emailInput.required = !loggedIn;
+    passwordInput.required = !loggedIn;
+
+    if (notice) {
+        notice.hidden = !loggedIn;
+    }
+
+    if (heading) {
+        heading.textContent = loggedIn
+            ? "Complete your application"
+            : "Create your account";
+    }
+
+    if (submitButton) {
+        submitButton.textContent = loggedIn
+            ? "SUBMIT APPLICATION"
+            : "CREATE ACCOUNT / APPLY";
+    }
+
+    if (loggedIn && currentProfile) {
+        const nameInput = document.getElementById("suName");
+
+        if (nameInput && !nameInput.value) {
+            nameInput.value = currentProfile.username || "";
+        }
+    }
+}
+
+
+/* ==========================================
    APPLICATION DRAFT
 ========================================== */
 
@@ -106,10 +161,16 @@ function getApplicationFormData() {
     };
 }
 
-function saveApplicationDraft(application) {
+function saveApplicationDraft(application, email) {
+    const draft = {
+        email: String(email || "").trim().toLowerCase(),
+        application: application,
+        saved_at: new Date().toISOString()
+    };
+
     sessionStorage.setItem(
         APPLICATION_DRAFT_KEY,
-        JSON.stringify(application)
+        JSON.stringify(draft)
     );
 }
 
@@ -117,7 +178,19 @@ function getApplicationDraft() {
     try {
         const saved = sessionStorage.getItem(APPLICATION_DRAFT_KEY);
 
-        return saved ? JSON.parse(saved) : null;
+        if (!saved) return null;
+
+        const parsed = JSON.parse(saved);
+
+        if (
+            !parsed ||
+            !parsed.email ||
+            !parsed.application
+        ) {
+            return null;
+        }
+
+        return parsed;
 
     } catch (error) {
         console.error("Draft loading error:", error);
@@ -175,7 +248,9 @@ async function refreshUser() {
             currentUser = null;
             currentProfile = null;
 
+            updateSession();
             toast("This account has been banned.");
+
             return;
         }
 
@@ -207,6 +282,8 @@ function updateSession() {
     if (adminButton) {
         adminButton.hidden = !isAdmin();
     }
+
+    updateApplicationFormMode();
 }
 
 
@@ -235,6 +312,18 @@ async function submitApplication(application) {
         );
     }
 
+    if (
+        !application.gamertag ||
+        !application.age ||
+        !application.reason ||
+        !application.requested_role ||
+        !application.play_frequency ||
+        !application.last_server ||
+        !application.server_type
+    ) {
+        throw new Error("Please complete all required application fields.");
+    }
+
     const { error } = await sb
         .from("applications")
         .insert({
@@ -255,6 +344,8 @@ async function submitApplication(application) {
         signupForm.reset();
     }
 
+    updateApplicationFormMode();
+
     showPage("result");
 
     toast("Application submitted successfully!");
@@ -272,19 +363,37 @@ async function submitSavedApplication() {
         return false;
     }
 
+    const draftEmail = draft.email.toLowerCase();
+    const accountEmail = (currentUser.email || "").toLowerCase();
+
+    if (draftEmail !== accountEmail) {
+        clearApplicationDraft();
+
+        toast(
+            "Saved application belongs to another account. Please complete your own application."
+        );
+
+        return false;
+    }
+
     if (currentApplication?.status === "pending") {
         clearApplicationDraft();
+
         toast("You already have a pending application.");
+
         return false;
     }
 
     try {
-        await submitApplication(draft);
+        await submitApplication(draft.application);
+
         return true;
 
     } catch (error) {
         console.error("Saved application error:", error);
+
         toast(error.message || "Could not submit saved application.");
+
         return false;
     }
 }
@@ -331,6 +440,10 @@ async function showPage(page) {
     updateSession();
 
     try {
+        if (page === "signup") {
+            updateApplicationFormMode();
+        }
+
         if (page === "dashboard") await renderDashboard();
         if (page === "account") renderAccount();
         if (page === "server") await renderServer();
@@ -341,6 +454,7 @@ async function showPage(page) {
 
     } catch (error) {
         console.error(error);
+
         toast(error.message || "Something went wrong.");
     }
 
@@ -368,6 +482,7 @@ async function logout() {
     currentApplication = null;
 
     updateSession();
+
     showPage("home");
 
     toast("Logged out successfully.");
@@ -390,19 +505,10 @@ document.getElementById("signupForm").addEventListener(
         try {
             const application = getApplicationFormData();
 
-            /*
-             * EXISTING LOGGED-IN USER
-             * Submit application without creating another account.
-             */
-
             if (currentUser) {
                 await submitApplication(application);
                 return;
             }
-
-            /*
-             * NEW USER REGISTRATION
-             */
 
             const email = document
                 .getElementById("suEmail")
@@ -417,18 +523,29 @@ document.getElementById("signupForm").addEventListener(
                 .value.trim();
 
             /*
-             * Save application before creating account.
-             * This allows the application to survive email confirmation.
+             * Keep a temporary draft as a fallback.
+             * The primary application save now happens
+             * through the Supabase signup trigger.
              */
 
-            saveApplicationDraft(application);
+            saveApplicationDraft(application, email);
+
+            /*
+             * IMPORTANT FIX:
+             * Send the complete application answers
+             * inside Supabase user metadata.
+             *
+             * The database trigger saves these answers
+             * directly into public.applications.
+             */
 
             const { data, error } = await sb.auth.signUp({
                 email,
                 password,
                 options: {
                     data: {
-                        username: username
+                        username: username,
+                        application: application
                     }
                 }
             });
@@ -436,19 +553,22 @@ document.getElementById("signupForm").addEventListener(
             if (error) throw error;
 
             /*
-             * EMAIL CONFIRMATION REQUIRED
+             * Email confirmation is enabled.
+             * The database trigger has already saved
+             * the profile and application.
              */
 
             if (!data.session) {
                 toast(
-                    "Account created! Confirm your email, then log in to submit your application."
+                    "Account created! Check your Gmail to confirm your email. Your application has been saved."
                 );
 
                 return;
             }
 
             /*
-             * SESSION AVAILABLE
+             * If confirmation is disabled and a session
+             * is immediately created, load the application.
              */
 
             await refreshUser();
@@ -457,13 +577,40 @@ document.getElementById("signupForm").addEventListener(
                 throw new Error("Could not load your new account.");
             }
 
+            /*
+             * The trigger should already have inserted
+             * the pending application.
+             */
+
+            if (currentApplication?.status === "pending") {
+                clearApplicationDraft();
+
+                const signupForm = document.getElementById("signupForm");
+
+                if (signupForm) {
+                    signupForm.reset();
+                }
+
+                showPage("result");
+
+                toast("Application submitted successfully!");
+
+                return;
+            }
+
+            /*
+             * Fallback for accounts where the trigger
+             * did not create an application.
+             */
+
             await submitSavedApplication();
 
         } catch (error) {
             console.error(error);
 
             toast(
-                error.message || "Could not create account or submit application."
+                error.message ||
+                "Could not create account or submit application."
             );
 
         } finally {
@@ -511,8 +658,9 @@ document.getElementById("loginForm").addEventListener(
             document.getElementById("loginForm").reset();
 
             /*
-             * If an application draft exists from registration,
-             * submit it after successful login.
+             * If the signup trigger already saved the
+             * application, this function will detect it
+             * and avoid inserting a duplicate.
              */
 
             const submitted = await submitSavedApplication();
@@ -527,6 +675,7 @@ document.getElementById("loginForm").addEventListener(
 
         } catch (error) {
             console.error(error);
+
             toast(error.message || "Login failed.");
 
         } finally {
@@ -635,14 +784,18 @@ async function renderDashboard() {
     document.getElementById("statMembers").textContent =
         count || 0;
 
+    const displayStatus =
+        currentApplication?.status || currentProfile.status;
+
     document.getElementById("statStatus").textContent =
-        currentProfile.status;
+        displayStatus;
 
     document.getElementById("statRole").textContent =
+        currentApplication?.requested_role ||
         currentProfile.role;
 
     document.getElementById("memberStatus").textContent =
-        currentProfile.status.toUpperCase();
+        displayStatus.toUpperCase();
 
     document.getElementById("dashServer").innerHTML = `
         <p><b>${safe(settings.server_name)}</b></p>
@@ -658,11 +811,26 @@ async function renderDashboard() {
         (members || []).map(memberCard).join("") ||
         '<p class="muted">No approved members yet.</p>';
 
+    const applicationStatus = currentApplication?.status;
+
     document.getElementById("dashApplication").textContent =
-        currentApplication
-            ? "Your application is currently " +
-              currentApplication.status + "."
+        applicationStatus
+            ? "Your application is currently " + applicationStatus + "."
             : "You have not submitted an application yet.";
+
+    const applyButton =
+        document.getElementById("dashboardApplyButton");
+
+    if (applyButton) {
+        applyButton.hidden =
+            currentProfile.status === "approved" ||
+            applicationStatus === "pending";
+
+        applyButton.textContent =
+            applicationStatus === "rejected"
+                ? "REAPPLY"
+                : "APPLY NOW";
+    }
 }
 
 
@@ -678,8 +846,8 @@ function renderAccount() {
     document.getElementById("accountDetails").innerHTML = [
         ["Email", currentUser.email],
         ["Username", currentProfile.username],
-        ["Status", currentProfile.status],
-        ["Role", currentProfile.role],
+        ["Status", app.status || currentProfile.status],
+        ["Role", app.requested_role || currentProfile.role],
         ["Contact", app.contact],
         ["Age", app.age],
         [
@@ -767,6 +935,289 @@ async function renderBanned() {
 
 
 /* ==========================================
+   ADMIN APPLICATION FILTERS
+========================================== */
+
+function setApplicationFilter(status) {
+    const allowed = [
+        "pending",
+        "approved",
+        "rejected"
+    ];
+
+    if (!allowed.includes(status)) return;
+
+    activeApplicationFilter = status;
+
+    document.getElementById("tabPending")?.classList.toggle(
+        "active",
+        status === "pending"
+    );
+
+    document.getElementById("tabApproved")?.classList.toggle(
+        "active",
+        status === "approved"
+    );
+
+    document.getElementById("tabRejected")?.classList.toggle(
+        "active",
+        status === "rejected"
+    );
+
+    renderApplicationList();
+}
+
+
+/* ==========================================
+   ADMIN APPLICATION LIST
+========================================== */
+
+function renderApplicationList() {
+    const container =
+        document.getElementById("applicationsList");
+
+    if (!container) return;
+
+    const filtered = adminApplications.filter(app =>
+        app.status === activeApplicationFilter
+    );
+
+    if (!filtered.length) {
+        const messages = {
+            pending: "There are no pending applications.",
+            approved: "No approved applications in the archive.",
+            rejected: "No rejected applications in the archive."
+        };
+
+        container.innerHTML = `
+            <div class="application-empty">
+                ${safe(messages[activeApplicationFilter])}
+            </div>
+        `;
+
+        return;
+    }
+
+    const profileMap = new Map(
+        adminProfiles.map(profile => [
+            profile.id,
+            profile
+        ])
+    );
+
+    const uniqueApplications = [
+        ...new Map(
+            filtered.map(app => [app.id, app])
+        ).values()
+    ];
+
+    container.innerHTML = uniqueApplications.map(app => {
+        const profile = profileMap.get(app.user_id);
+
+        const name =
+            profile?.username ||
+            app.gamertag ||
+            "Unknown";
+
+        const applicationId = safe(app.id);
+        const userId = safe(app.user_id);
+
+        const banned = profile?.is_banned === true;
+
+        return `
+            <article class="application-row" data-application-id="${applicationId}">
+
+                <h4>
+                    ${safe(name)}
+
+                    <span class="status ${safe(app.status)}">
+                        ${safe(app.status.toUpperCase())}
+                    </span>
+                </h4>
+
+                <p>
+                    Age: ${safe(app.age)}
+                    · Role: ${safe(app.requested_role)}
+                </p>
+
+                <p>Contact: ${safe(app.contact)}</p>
+
+                <p>
+                    Previous server: ${safe(app.last_server)}
+                    · Type: ${safe(app.server_type)}
+                </p>
+
+                <p>Playtime: ${safe(app.play_frequency)}</p>
+
+                <p>Reason: ${safe(app.reason)}</p>
+
+                <p>
+                    Submitted:
+                    ${safe(
+                        app.created_at
+                            ? new Date(app.created_at).toLocaleString()
+                            : "Unknown"
+                    )}
+                </p>
+
+                <div class="row-actions">
+
+                    ${app.status === "pending" ? `
+                        <button class="primary"
+                            onclick="setStatus(
+                                '${applicationId}',
+                                '${userId}',
+                                'approved'
+                            )">
+                            ACCEPT
+                        </button>
+
+                        <button class="danger"
+                            onclick="setStatus(
+                                '${applicationId}',
+                                '${userId}',
+                                'rejected'
+                            )">
+                            REJECT
+                        </button>
+                    ` : ""}
+
+                    ${banned ? `
+                        <button class="ghost"
+                            onclick="banUser('${userId}', false)">
+                            UNBAN
+                        </button>
+                    ` : `
+                        <button class="ghost"
+                            onclick="banUser('${userId}', true)">
+                            BAN
+                        </button>
+                    `}
+
+                </div>
+
+            </article>
+        `;
+    }).join("");
+}
+
+
+/* ==========================================
+   ADMIN INCOMPLETE APPLICATIONS
+========================================== */
+
+function renderIncompleteApplications() {
+    const container =
+        document.getElementById("incompleteAccountsList");
+
+    const countElement =
+        document.getElementById("incompleteCount");
+
+    if (!container) return;
+
+    const applicationUserIds = new Set(
+        adminApplications.map(app => app.user_id)
+    );
+
+    const incomplete = adminProfiles.filter(profile =>
+        profile.status === "pending" &&
+        !profile.is_banned &&
+        !applicationUserIds.has(profile.id)
+    );
+
+    if (countElement) {
+        countElement.textContent = incomplete.length;
+    }
+
+    if (!incomplete.length) {
+        container.innerHTML = `
+            <div class="application-empty">
+                All pending accounts have submitted an application.
+            </div>
+        `;
+
+        return;
+    }
+
+    container.innerHTML = incomplete.map(profile => `
+        <div class="incomplete-account">
+
+            <div class="incomplete-account-info">
+                <strong>${safe(profile.username || "Unknown")}</strong>
+
+                <small>
+                    Registered:
+                    ${safe(
+                        profile.created_at
+                            ? new Date(profile.created_at).toLocaleString()
+                            : "Unknown"
+                    )}
+                </small>
+
+                <small>
+                    Account ID: ${safe(profile.id)}
+                </small>
+            </div>
+
+            <div class="row-actions">
+                <span class="pill pending">
+                    INCOMPLETE
+                </span>
+
+                <button class="primary"
+                    onclick="approveIncompleteAccount('${safe(profile.id)}')">
+                    APPROVE ACCOUNT
+                </button>
+            </div>
+
+        </div>
+    `).join("");
+}
+
+
+/* ==========================================
+   APPROVE INCOMPLETE ACCOUNT
+========================================== */
+
+async function approveIncompleteAccount(userId) {
+    if (!isAdmin()) {
+        toast("Administrator access required.");
+        return;
+    }
+
+    try {
+        const { data, error } = await sb
+            .from("profiles")
+            .update({
+                status: "approved"
+            })
+            .eq("id", userId)
+            .eq("status", "pending")
+            .select("id");
+
+        if (error) throw error;
+
+        if (!data || data.length === 0) {
+            toast("Account was not pending or could not be updated.");
+
+            await renderAdmin();
+
+            return;
+        }
+
+        toast("Account approved successfully!");
+
+        await renderAdmin();
+
+    } catch (error) {
+        console.error(error);
+
+        toast(error.message || "Could not approve account.");
+    }
+}
+
+
+/* ==========================================
    ADMIN CONSOLE
 ========================================== */
 
@@ -776,6 +1227,8 @@ async function renderAdmin() {
 
     const consoleElement =
         document.getElementById("adminConsole");
+
+    if (!loading || !consoleElement) return;
 
     loading.hidden = false;
     consoleElement.hidden = true;
@@ -788,9 +1241,6 @@ async function renderAdmin() {
 
         return;
     }
-
-    loading.hidden = true;
-    consoleElement.hidden = false;
 
     const { data: applications, error: appError } = await sb
         .from("applications")
@@ -810,24 +1260,25 @@ async function renderAdmin() {
 
     if (profileError) throw profileError;
 
-    const profileMap = new Map(
-        (profiles || []).map(profile => [
-            profile.id,
-            profile
-        ])
-    );
+    adminApplications = applications || [];
+    adminProfiles = profiles || [];
 
-    const pending = (applications || []).filter(app =>
-        app.status === "pending"
-    ).length;
+    /*
+     * Count unique accounts, not individual applications.
+     */
 
-    const approved = (profiles || []).filter(profile =>
-        profile.status === "approved" &&
-        !profile.is_banned
-    ).length;
+    const countUniqueUsers = status => new Set(
+        adminApplications
+            .filter(app => app.status === status)
+            .map(app => app.user_id)
+    ).size;
+
+    const pending = countUniqueUsers("pending");
+    const approved = countUniqueUsers("approved");
+    const rejected = countUniqueUsers("rejected");
 
     document.getElementById("adminTotal").textContent =
-        applications?.length || 0;
+        adminApplications.length;
 
     document.getElementById("adminPending").textContent =
         pending;
@@ -835,87 +1286,24 @@ async function renderAdmin() {
     document.getElementById("adminApproved").textContent =
         approved;
 
-    document.getElementById("applicationsList").innerHTML =
-        (applications || []).map(app => {
-            const profile = profileMap.get(app.user_id);
+    document.getElementById("adminRejected").textContent =
+        rejected;
 
-            const name =
-                profile?.username || app.gamertag || "Unknown";
+    document.getElementById("tabPendingCount").textContent =
+        pending;
 
-            return `
-                <article class="application-row">
+    document.getElementById("tabApprovedCount").textContent =
+        approved;
 
-                    <h4>
-                        ${safe(name)}
+    document.getElementById("tabRejectedCount").textContent =
+        rejected;
 
-                        <span class="status ${safe(app.status)}">
-                            ${safe(app.status.toUpperCase())}
-                        </span>
-                    </h4>
+    renderIncompleteApplications();
 
-                    <p>
-                        Age: ${safe(app.age)}
-                        · Role: ${safe(app.requested_role)}
-                    </p>
+    loading.hidden = true;
+    consoleElement.hidden = false;
 
-                    <p>Contact: ${safe(app.contact)}</p>
-
-                    <p>
-                        Previous server: ${safe(app.last_server)}
-                        · Type: ${safe(app.server_type)}
-                    </p>
-
-                    <p>Playtime: ${safe(app.play_frequency)}</p>
-
-                    <p>Reason: ${safe(app.reason)}</p>
-
-                    <div class="row-actions">
-
-                        ${app.status !== "approved" ? `
-                            <button class="primary"
-                                onclick="setStatus(
-                                    '${app.id}',
-                                    '${app.user_id}',
-                                    'approved'
-                                )">
-                                ACCEPT
-                            </button>
-                        ` : ""}
-
-                        ${app.status !== "rejected" ? `
-                            <button class="danger"
-                                onclick="setStatus(
-                                    '${app.id}',
-                                    '${app.user_id}',
-                                    'rejected'
-                                )">
-                                REJECT
-                            </button>
-                        ` : ""}
-
-                        ${profile?.is_banned ? `
-                            <button class="ghost"
-                                onclick="banUser(
-                                    '${app.user_id}',
-                                    false
-                                )">
-                                UNBAN
-                            </button>
-                        ` : `
-                            <button class="ghost"
-                                onclick="banUser(
-                                    '${app.user_id}',
-                                    true
-                                )">
-                                BAN
-                            </button>
-                        `}
-
-                    </div>
-                </article>
-            `;
-        }).join("") ||
-        '<p class="muted">No applications yet.</p>';
+    setApplicationFilter(activeApplicationFilter);
 
     await loadAdminSettings();
 }
@@ -928,6 +1316,11 @@ async function renderAdmin() {
 async function setStatus(applicationId, userId, status) {
     if (!isAdmin()) {
         toast("Administrator access required.");
+        return;
+    }
+
+    if (!["approved", "rejected"].includes(status)) {
+        toast("Invalid application status.");
         return;
     }
 
@@ -944,7 +1337,12 @@ async function setStatus(applicationId, userId, status) {
             .update({ status })
             .eq("id", userId);
 
-        if (profileError) throw profileError;
+        if (profileError) {
+            throw new Error(
+                "Application updated, but profile status failed: " +
+                profileError.message
+            );
+        }
 
         toast("Application marked " + status + ".");
 
@@ -952,6 +1350,7 @@ async function setStatus(applicationId, userId, status) {
 
     } catch (error) {
         console.error(error);
+
         toast(error.message || "Could not update application.");
     }
 }
@@ -985,6 +1384,7 @@ async function banUser(userId, banned) {
 
     } catch (error) {
         console.error(error);
+
         toast(error.message || "Could not update ban.");
     }
 }
@@ -1066,6 +1466,7 @@ document.getElementById("serverForm").addEventListener(
 
         } catch (error) {
             console.error(error);
+
             toast(error.message || "Could not save server information.");
 
         } finally {
@@ -1129,6 +1530,7 @@ async function exportData() {
 
     } catch (error) {
         console.error(error);
+
         toast(error.message || "Backup failed.");
     }
 }
@@ -1199,4 +1601,4 @@ async function startApp() {
     }
 }
 
-startApp();
+startApp()

@@ -912,3 +912,282 @@ footer span {
         transition-duration: 0.01ms !important;
     }
 }
+
+/* ========================================
+   VANILLA SMP - ADMIN CONSOLE UI FIX
+   Application tabs + incomplete accounts
+======================================== */
+
+/* ADMIN STATISTICS */
+#adminConsole > .admin-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+#adminConsole > .admin-stats .stat {
+    min-width: 0;
+    padding: 20px;
+}
+
+#adminConsole > .admin-stats .stat strong {
+    overflow-wrap: anywhere;
+}
+
+/* ADMIN PANELS */
+#adminConsole > .panel {
+    position: relative;
+    overflow: hidden;
+}
+
+#adminConsole > .panel h3 {
+    color: #f7f5ff;
+}
+
+/* INCOMPLETE APPLICATIONS */
+.incomplete-panel {
+    border-color: #a855f7;
+    background: linear-gradient(
+        135deg,
+        #15102b 0%,
+        #09091c 75%
+    );
+    box-shadow:
+        0 0 15px #a855f722,
+        inset 0 0 20px #a855f70a;
+}
+
+.incomplete-panel > p {
+    font-size: 13px;
+    line-height: 1.7;
+    max-width: 650px;
+}
+
+#incompleteCount {
+    flex-shrink: 0;
+    background: #a855f71a;
+    border-color: #a855f7;
+    color: #d9aaff;
+}
+
+#incompleteAccountsList {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 15px;
+}
+
+/* INCOMPLETE ACCOUNT ROWS */
+.incomplete-account-row {
+    padding: 15px;
+    border: 1px solid #7044a5;
+    border-radius: 11px;
+    background: #100e27;
+    overflow-wrap: anywhere;
+    transition: 0.2s ease;
+}
+
+.incomplete-account-row:hover {
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px #00eaff22;
+}
+
+.incomplete-account-row h4 {
+    margin: 0 0 7px;
+    color: white;
+}
+
+.incomplete-account-row p {
+    margin: 5px 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* APPLICATION TABS */
+.application-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+    margin: 20px 0;
+    padding: 6px;
+    border: 1px solid #7044a5;
+    border-radius: 12px;
+    background: #08091c;
+}
+
+.application-tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 12px 8px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: #aaa8c8;
+    font-size: 13px;
+    font-weight: bold;
+    transition: 0.2s ease;
+}
+
+.application-tab span {
+    display: inline-grid;
+    place-items: center;
+    min-width: 23px;
+    height: 23px;
+    padding: 0 6px;
+    border-radius: 20px;
+    background: #ffffff12;
+    color: white;
+    font-size: 11px;
+}
+
+.application-tab:hover {
+    background: #a855f722;
+    color: white;
+}
+
+.application-tab.active {
+    color: var(--cyan);
+    background: linear-gradient(
+        135deg,
+        #a855f733,
+        #00eaff12
+    );
+    border-color: #00eaff88;
+    box-shadow: 0 0 12px #00eaff22;
+}
+
+.application-tab.active span {
+    background: #00eaff22;
+    color: var(--cyan);
+}
+
+/* APPLICATION EMPTY STATE */
+.application-empty {
+    padding: 25px 15px;
+    text-align: center;
+    color: var(--muted);
+    border: 1px dashed #7044a566;
+    border-radius: 10px;
+    background: #08091c;
+    font-size: 13px;
+}
+
+/* APPLICATION ROW IMPROVEMENTS */
+#applicationsList .application-row {
+    padding: 20px 5px;
+}
+
+#applicationsList .application-row h4 {
+    color: white;
+    overflow-wrap: anywhere;
+}
+
+#applicationsList .application-row p {
+    line-height: 1.6;
+}
+
+#applicationsList .row-actions {
+    margin-top: 12px;
+}
+
+#applicationsList .row-actions button {
+    font-size: 12px;
+}
+
+/* ADMIN SERVER SETTINGS */
+#adminConsole .settings-form {
+    margin-top: 15px;
+}
+
+/* MOBILE ADMIN LAYOUT */
+@media (max-width: 650px) {
+    #adminConsole > .admin-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    #adminConsole > .admin-stats .stat {
+        padding: 15px;
+    }
+
+    #adminConsole > .admin-stats .stat strong {
+        font-size: 22px;
+    }
+
+    .application-tabs {
+        gap: 5px;
+        padding: 4px;
+    }
+
+    .application-tab {
+        flex-direction: column;
+        gap: 5px;
+        padding: 10px 4px;
+        font-size: 11px;
+    }
+
+    .incomplete-panel > p {
+        font-size: 12px;
+    }
+
+    #adminConsole > .panel {
+        padding: 16px;
+    }
+}
+/* ========================================
+   VANILLA SMP - FINAL ADMIN FIXES
+======================================== */
+
+#adminConsole > .admin-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.incomplete-account {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px;
+    border: 1px solid #7044a5;
+    border-radius: 11px;
+    background: #100e27;
+    overflow-wrap: anywhere;
+    transition: 0.2s ease;
+}
+
+.incomplete-account:hover {
+    border-color: var(--cyan);
+    box-shadow: 0 0 12px #00eaff22;
+}
+
+.incomplete-account-info {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+}
+
+.incomplete-account-info strong {
+    color: white;
+    overflow-wrap: anywhere;
+}
+
+.incomplete-account-info small {
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 650px) {
+    #adminConsole > .admin-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .incomplete-account {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
