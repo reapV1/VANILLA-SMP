@@ -4,7 +4,6 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "x-panel-check-secret");
   res.setHeader("Cache-Control", "no-store");
-  res.setHeader("Content-Type", "application/json");
 
   if (req.method === "OPTIONS") {
     return res.status(204).end();
@@ -29,8 +28,9 @@ export default async function handler(req, res) {
 
   const panelUrl = process.env.PTERODACTYL_URL;
   const apiKey = process.env.PTERODACTYL_API_KEY;
+  const serverId = process.env.PTERODACTYL_SERVER_ID;
 
-  if (!panelUrl || !apiKey) {
+  if (!panelUrl || !apiKey || !serverId) {
     return res.status(500).json({
       success: false,
       message: "Missing panel environment variables"
@@ -39,9 +39,8 @@ export default async function handler(req, res) {
 
   try {
     const response = await fetch(
-      `${panelUrl.replace(/\/+$/, "")}/api/client/account`,
+      `${panelUrl.replace(/\/+$/, "")}/api/client/servers`,
       {
-        method: "GET",
         headers: {
           Authorization: `Bearer ${apiKey}`,
           Accept: "application/json"
@@ -50,20 +49,36 @@ export default async function handler(req, res) {
       }
     );
 
+    if (!response.ok) {
+      return res.status(200).json({
+        success: false,
+        panel_status: response.status,
+        message: "Could not retrieve accessible servers."
+      });
+    }
+
+    const result = await response.json();
+    const servers = result.data || [];
+
+    const match = servers.find(
+      item => item.attributes?.identifier === serverId
+    );
+
     return res.status(200).json({
-      success: response.ok,
-      message: response.ok
-        ? "Panel API authentication confirmed"
-        : "Panel API returned an error",
-      panel_status: response.status
+      success: true,
+      panel_status: response.status,
+      server_found: Boolean(match),
+      message: match
+        ? "Configured server ID found."
+        : "Configured server ID not found in accessible servers."
     });
 
   } catch (error) {
-    console.error("Panel account check failed:", error);
+    console.error("Server list check failed:", error);
 
     return res.status(502).json({
       success: false,
-      message: "Could not connect to the panel API"
+      message: "Could not connect to the panel."
     });
   }
 }
