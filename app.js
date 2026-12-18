@@ -1187,26 +1187,36 @@ async function approveIncompleteAccount(userId) {
     }
 
     try {
-        const { data, error } = await sb
-            .from("profiles")
-            .update({
-                status: "approved"
-            })
-            .eq("id", userId)
-            .eq("status", "pending")
-            .select("id");
+        const { data, error: sessionError } = await sb.auth.getSession();
 
-        if (error) throw error;
+        if (sessionError) throw sessionError;
 
-        if (!data || data.length === 0) {
-            toast("Account was not pending or could not be updated.");
+        const token = data.session?.access_token;
 
-            await renderAdmin();
-
-            return;
+        if (!token) {
+            throw new Error("Please sign in again.");
         }
 
-        toast("Account approved successfully!");
+        const response = await fetch("/api/approve-incomplete", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                userId
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.message || "Could not approve account."
+            );
+        }
+
+        toast(result.message);
 
         await renderAdmin();
 
@@ -1216,7 +1226,6 @@ async function approveIncompleteAccount(userId) {
         toast(error.message || "Could not approve account.");
     }
 }
-
 
 /* ==========================================
    ADMIN CONSOLE
