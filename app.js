@@ -1,3 +1,4 @@
+
 /* ==========================================
    VANILLA SMP PORTAL
    Supabase-connected application
@@ -1325,26 +1326,37 @@ async function setStatus(applicationId, userId, status) {
     }
 
     try {
-        const { error: appError } = await sb
-            .from("applications")
-            .update({ status })
-            .eq("id", applicationId);
+        const { data, error: sessionError } = await sb.auth.getSession();
 
-        if (appError) throw appError;
+        if (sessionError) throw sessionError;
 
-        const { error: profileError } = await sb
-            .from("profiles")
-            .update({ status })
-            .eq("id", userId);
+        const token = data.session?.access_token;
 
-        if (profileError) {
+        if (!token) {
+            throw new Error("Please sign in again.");
+        }
+
+        const response = await fetch("/api/application-status", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            },
+            body: JSON.stringify({
+                applicationId,
+                status
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
             throw new Error(
-                "Application updated, but profile status failed: " +
-                profileError.message
+                result.message || "Could not update application."
             );
         }
 
-        toast("Application marked " + status + ".");
+        toast(result.message);
 
         await renderAdmin();
 
@@ -1601,4 +1613,4 @@ async function startApp() {
     }
 }
 
-startApp()
+startApp();
