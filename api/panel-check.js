@@ -39,8 +39,9 @@ export default async function handler(req, res) {
 
   try {
     const response = await fetch(
-      `${panelUrl.replace(/\/+$/, "")}/api/client/servers`,
+      `${panelUrl.replace(/\/+$/, "")}/api/client`,
       {
+        method: "GET",
         headers: {
           Authorization: `Bearer ${apiKey}`,
           Accept: "application/json"
