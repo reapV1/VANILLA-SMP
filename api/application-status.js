@@ -10,8 +10,11 @@ export default async function handler(req, res) {
   }
 
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const panelUrl = process.env.PTERODACTYL_URL;
+  const panelKey = process.env.PTERODACTYL_API_KEY;
+  const serverId = process.env.PTERODACTYL_SERVER_ID;
 
-  if (!serviceKey) {
+  if (!serviceKey || !panelUrl || !panelKey || !serverId) {
     return res.status(500).json({
       success: false,
       message: "Backend configuration missing"
@@ -75,6 +78,10 @@ export default async function handler(req, res) {
       { headers }
     );
 
+    if (!profileResponse.ok) {
+      throw new Error("Could not verify administrator.");
+    }
+
     const profiles = await profileResponse.json();
     const profile = profiles[0];
 
@@ -92,9 +99,13 @@ export default async function handler(req, res) {
 
     // Find the application. Only pending applications can be changed.
     const applicationResponse = await fetch(
-      `${baseUrl}/rest/v1/applications?id=eq.${encodeURIComponent(applicationId)}&select=id,user_id,status`,
+      `${baseUrl}/rest/v1/applications?id=eq.${encodeURIComponent(applicationId)}&select=id,user_id,gamertag,status`,
       { headers }
     );
+
+    if (!applicationResponse.ok) {
+      throw new Error("Could not load application.");
+    }
 
     const applications = await applicationResponse.json();
     const application = applications[0];
@@ -111,6 +122,76 @@ export default async function handler(req, res) {
         success: false,
         message: "Application is no longer pending"
       });
+    }
+
+    // Check that the applicant is not banned.
+    const targetResponse = await fetch(
+      `${baseUrl}/rest/v1/profiles?id=eq.${encodeURIComponent(application.user_id)}&select=id,is_banned`,
+      { headers }
+    );
+
+    if (!targetResponse.ok) {
+      throw new Error("Could not verify applicant account.");
+    }
+
+    const targets = await targetResponse.json();
+    const target = targets[0];
+
+    if (!target) {
+      return res.status(404).json({
+        success: false,
+        message: "Applicant account not found"
+      });
+    }
+
+    if (target.is_banned === true) {
+      return res.status(403).json({
+        success: false,
+        message: "Banned accounts cannot be approved."
+      });
+    }
+
+    // Send the Bedrock allowlist command when approving.
+    if (status === "approved") {
+      const gamertag = String(application.gamertag || "").trim();
+
+      if (
+        !gamertag ||
+        gamertag.length > 32 ||
+        /["\\\r\n;]/.test(gamertag)
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid Minecraft gamertag. Application remains pending."
+        });
+      }
+
+      const panelResponse = await fetch(
+        `${panelUrl.replace(/\/+$/, "")}/api/client/servers/${encodeURIComponent(serverId)}/command`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${panelKey}`,
+            "Content-Type": "application/json",
+            Accept: "application/json"
+          },
+          body: JSON.stringify({
+            command: `allowlist add "${gamertag}"`
+          })
+        }
+      );
+
+      if (!panelResponse.ok) {
+        console.error(
+          "CurtCreation command request failed:",
+          panelResponse.status
+        );
+
+        return res.status(502).json({
+          success: false,
+          message: "Could not send whitelist command. Application remains pending."
+        });
+      }
     }
 
     // Update the application only if it is still pending.
@@ -131,7 +212,7 @@ export default async function handler(req, res) {
     if (!updateResponse.ok || !updated.length) {
       return res.status(409).json({
         success: false,
-        message: "Application could not be updated"
+        message: "Application could not be updated. Please check the application before retrying."
       });
     }
 
@@ -154,11 +235,15 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       success: true,
-      message: `Application ${status}`,
+      message: status === "approved"
+        ? "Application approved. Whitelist command accepted by the panel."
+        : "Application rejected.",
       status
     });
 
   } catch (error) {
+    console.error("Application status error:", error);
+
     return res.status(500).json({
       success: false,
       message: "Internal server error"
