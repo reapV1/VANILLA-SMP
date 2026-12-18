@@ -29,9 +29,8 @@ export default async function handler(req, res) {
 
   const panelUrl = process.env.PTERODACTYL_URL;
   const apiKey = process.env.PTERODACTYL_API_KEY;
-  const serverId = process.env.PTERODACTYL_SERVER_ID;
 
-  if (!panelUrl || !apiKey || !serverId) {
+  if (!panelUrl || !apiKey) {
     return res.status(500).json({
       success: false,
       message: "Missing panel environment variables"
@@ -40,7 +39,7 @@ export default async function handler(req, res) {
 
   try {
     const response = await fetch(
-      `${panelUrl.replace(/\/+$/, "")}/api/client/servers/${serverId}`,
+      `${panelUrl.replace(/\/+$/, "")}/api/client/account`,
       {
         method: "GET",
         headers: {
@@ -54,11 +53,14 @@ export default async function handler(req, res) {
     return res.status(200).json({
       success: response.ok,
       message: response.ok
-        ? "Panel API access confirmed"
+        ? "Panel API authentication confirmed"
         : "Panel API returned an error",
       panel_status: response.status
     });
-  } catch {
+
+  } catch (error) {
+    console.error("Panel account check failed:", error);
+
     return res.status(502).json({
       success: false,
       message: "Could not connect to the panel API"
